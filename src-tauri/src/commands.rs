@@ -138,13 +138,7 @@ pub struct AppInfo {
 
 #[tauri::command]
 pub fn app_info(app: AppHandle) -> AppInfo {
-    let macos = std::process::Command::new("/usr/bin/sw_vers")
-        .arg("-productVersion")
-        .output()
-        .ok()
-        .and_then(|o| String::from_utf8(o.stdout).ok())
-        .map(|s| s.trim().to_string())
-        .unwrap_or_default();
+    let macos = crate::platform::os_version();
     AppInfo {
         version: app.package_info().version.to_string(),
         macos,
@@ -156,7 +150,7 @@ pub fn app_info(app: AppHandle) -> AppInfo {
 pub fn open_logs_dir(app: AppHandle) -> Result<(), String> {
     let dir = app.path().app_log_dir().map_err(|e| e.to_string())?;
     let _ = std::fs::create_dir_all(&dir);
-    std::process::Command::new("/usr/bin/open").arg(dir).spawn().map_err(|e| e.to_string())?;
+    crate::platform::open_dir(&dir).map_err(|e| e.to_string())?;
     Ok(())
 }
 
@@ -167,7 +161,7 @@ pub async fn config_export_file(app: AppHandle, reg: Reg<'_>) -> Result<String, 
     let dir = app.path().download_dir().map_err(|e| e.to_string())?;
     let path = dir.join("magic-notch-config.json");
     std::fs::write(&path, json).map_err(|e| e.to_string())?;
-    let _ = std::process::Command::new("/usr/bin/open").arg("-R").arg(&path).spawn();
+    let _ = crate::platform::reveal(&path);
     Ok(path.to_string_lossy().into_owned())
 }
 

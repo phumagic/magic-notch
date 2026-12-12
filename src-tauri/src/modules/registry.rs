@@ -10,15 +10,18 @@ use tokio::sync::Mutex;
 
 /// One line per module. Order here = default tab order.
 pub fn all_modules() -> Vec<Arc<dyn Module>> {
-    vec![
+    let mut modules: Vec<Arc<dyn Module>> = vec![
         Arc::new(media::Media::new()),
         Arc::new(system::System),
         Arc::new(clipboard::Clipboard::default()),
         Arc::new(productivity::Timer::default()),
-        Arc::new(productivity::Calendar::default()),
-        Arc::new(dev::Dev::default()),
-        Arc::new(clock::Clock),
-    ]
+    ];
+    // EventKit only exists on macOS: the calendar module is hidden elsewhere.
+    #[cfg(target_os = "macos")]
+    modules.push(Arc::new(productivity::Calendar::default()));
+    modules.push(Arc::new(dev::Dev::default()));
+    modules.push(Arc::new(clock::Clock));
+    modules
 }
 
 #[derive(Serialize, Clone)]

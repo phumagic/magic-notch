@@ -2,6 +2,9 @@
 //! Emits `module://media` = `{ now: NowPlaying | null, fallback: bool }` (no artwork bytes;
 //! the UI fetches artwork by `artwork_hash` through the `artwork` command).
 
+// Non-macOS builds have no backend yet (phase 3), so the macOS-only plumbing is unused there.
+#![cfg_attr(not(target_os = "macos"), allow(dead_code))]
+
 mod adapter;
 mod fallback;
 mod model;
@@ -164,9 +167,15 @@ impl Module for Media {
 
     async fn start(&self, ctx: ModuleCtx) -> anyhow::Result<()> {
         *self.inner.lock().unwrap() = Inner::default();
-        let me = self.clone();
-        let c = ctx.clone();
-        ctx.spawn(async move { me.supervise(c).await });
+        // TODO(phase 3): SMTC (Windows) / MPRIS (Linux) backends.
+        #[cfg(target_os = "macos")]
+        {
+            let me = self.clone();
+            let c = ctx.clone();
+            ctx.spawn(async move { me.supervise(c).await });
+        }
+        #[cfg(not(target_os = "macos"))]
+        let _ = ctx;
         Ok(())
     }
 
@@ -217,6 +226,7 @@ impl Module for Media {
 }
 
 /// Source-app icon as a `data:image/png` URL, resized to 64x64 to keep the payload small.
+#[cfg(target_os = "macos")]
 #[allow(deprecated)] // lockFocus: simplest way to get a small raster
 fn app_icon_png_b64(bundle: &str) -> Option<String> {
     use objc2::AllocAnyThread;
@@ -237,4 +247,9 @@ fn app_icon_png_b64(bundle: &str) -> Option<String> {
     let png = unsafe { rep.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new()) }?;
     let b64 = png.base64EncodedStringWithOptions(NSDataBase64EncodingOptions::empty());
     Some(format!("data:image/png;base64,{b64}"))
+}
+
+#[cfg(not(target_os = "macos"))]
+fn app_icon_png_b64(_bundle: &str) -> Option<String> {
+    None
 }

@@ -100,6 +100,8 @@ impl Store {
         let db = dir.join("clipboard.db");
         let conn = Connection::open(&db)?;
         restrict(&db, 0o600);
+        // Deleted rows must not linger in free pages of the db file: zero them on delete.
+        conn.execute_batch("PRAGMA secure_delete = ON;")?;
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS items (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -240,6 +242,7 @@ impl Store {
             Self::remove_files(it);
         }
         let n = self.conn.lock().unwrap().execute("DELETE FROM items WHERE pinned = 0", [])?;
+        self.compact();
         Ok(n)
     }
 
@@ -250,7 +253,13 @@ impl Store {
             Self::remove_files(it);
         }
         self.conn.lock().unwrap().execute("DELETE FROM items", [])?;
+        self.compact();
         Ok(())
+    }
+
+    /// Rebuild the db file so cleared history is gone from disk, not just from the table.
+    fn compact(&self) {
+        let _ = self.conn.lock().unwrap().execute_batch("VACUUM;");
     }
 
     fn list_unpinned(&self) -> Result<Vec<Item>> {

@@ -210,7 +210,10 @@ impl Module for Dev {
             "focus" => {
                 let id = self.shared.info.lock().unwrap().terminal.clone();
                 let id = if valid_bundle_id(&id) { id } else { DEFAULT_TERMINAL.to_string() };
+                #[cfg(target_os = "macos")]
                 std::process::Command::new("open").args(["-b", &id]).spawn()?;
+                #[cfg(not(target_os = "macos"))]
+                let _ = id; // TODO(phase 3): focus the terminal window on Windows/Linux
                 Ok(Value::Null)
             }
             _ => anyhow::bail!("unknown command: {name}"),

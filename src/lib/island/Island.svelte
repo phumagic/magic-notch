@@ -7,7 +7,7 @@
   import TabBar from "./TabBar.svelte";
   import { initAppearance } from "../theme/appearance";
 
-  const SIZES = { s: [480, 200], m: [560, 230], l: [640, 270] } as const;
+  const SIZES = { s: [480, 216], m: [560, 230], l: [640, 270] } as const;
   const expanded = $derived(SIZES[island.size] ?? SIZES.m);
 
   let activeTab = $state("");

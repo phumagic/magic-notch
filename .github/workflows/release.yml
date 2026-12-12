@@ -1,14 +1,44 @@
 name: release
+# Push/merge to main: if the version in tauri.conf.json has no release yet, build and publish it.
+# Bump the version (scripts/release.sh) to cut a release; other merges are a no-op.
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
 
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.ver.outputs.tag }}
+      new: ${{ steps.ver.outputs.new }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: ver
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          set -euo pipefail
+          V="$(jq -r .version src-tauri/tauri.conf.json)"
+          TAG="v$V"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "new=false" >> "$GITHUB_OUTPUT"; echo "Release $TAG already exists, skipping."
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"; echo "Releasing $TAG."
+          fi
+
   build:
+    needs: check
+    if: needs.check.outputs.new == 'true'
     runs-on: macos-latest
+    env:
+      TAG: ${{ needs.check.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -56,16 +86,16 @@ jobs:
       - name: Collect release assets
         run: |
           set -euo pipefail
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${TAG#v}"
           B=src-tauri/target/universal-apple-darwin/release/bundle/macos
           mkdir -p out
           cp "$B/Magic Notch.app.tar.gz" out/magic-notch_universal.app.tar.gz
           cp "$B/Magic Notch.app.tar.gz.sig" out/magic-notch_universal.app.tar.gz.sig
           (cd out && shasum -a 256 magic-notch_universal.app.tar.gz > SHA256SUMS)
           SIG="$(cat out/magic-notch_universal.app.tar.gz.sig)"
-          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/magic-notch_universal.app.tar.gz"
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/magic-notch_universal.app.tar.gz"
           jq -n --arg v "$VERSION" --arg s "$SIG" --arg u "$URL" --arg d "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             '{version:$v, notes:"", pub_date:$d, platforms:{"darwin-aarch64":{signature:$s,url:$u},"darwin-x86_64":{signature:$s,url:$u}}}' > out/latest.json
       - name: Publish release
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create "$GITHUB_REF_NAME" out/* --generate-notes --title "$GITHUB_REF_NAME"
+        run: gh release create "$TAG" out/* --target "$GITHUB_SHA" --generate-notes --title "$TAG"

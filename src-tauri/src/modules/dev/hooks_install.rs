@@ -27,7 +27,7 @@ pub const MARKER: &str = "/claude/hook";
 const TOKEN_HEADER: &str = "X-Island-Token";
 
 pub fn default_settings_path() -> Option<PathBuf> {
-    std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".claude").join("settings.json"))
+    std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(|h| PathBuf::from(h).join(".claude").join("settings.json"))
 }
 
 pub fn hook_url(port: u16) -> String {

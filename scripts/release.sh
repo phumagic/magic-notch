@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Cut a release: bump version everywhere, commit, tag vX.Y.Z, push. CI builds and publishes on the tag.
+# Cut a release: bump version everywhere, commit, push main. CI sees the new version on main,
+# builds, and publishes release vX.Y.Z (creating the tag).
 #   Usage: scripts/release.sh 0.1.2
 set -euo pipefail
 
@@ -29,6 +30,5 @@ done
 
 git add package.json src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock
 git commit -q -m "chore: bump version to $VER"
-git tag "$TAG"
-git push origin main "$TAG"
-echo "==> Đã push $TAG. Theo dõi CI: gh run watch"
+git push origin main
+echo "==> Đã push main với version $VER. CI sẽ build và tạo release $TAG. Theo dõi: gh run watch"

@@ -76,8 +76,8 @@
   .tab, button { background: var(--card); color: var(--text); border: 0; border-radius: 999px; padding: 6px 14px; font: inherit; cursor: pointer; }
   .tab:hover, button:hover { background: var(--card-hover); }
   .tab.on { background: var(--accent); }
-  .body { display: flex; align-items: center; gap: var(--space-5); flex: 1; justify-content: center; }
-  .dial { position: relative; width: 104px; height: 104px; flex: none; }
+  .body { display: flex; align-items: center; gap: var(--space-5); flex: 1; min-height: 0; justify-content: center; }
+  .dial { position: relative; height: 100%; max-height: 104px; aspect-ratio: 1; flex: none; }
   .center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
   .time { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .track { fill: none; stroke: var(--card); stroke-width: 8; }

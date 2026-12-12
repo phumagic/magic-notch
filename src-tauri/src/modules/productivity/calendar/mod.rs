@@ -1,6 +1,10 @@
 //! Module `calendar`: upcoming events (next 24h) from EventKit, read-only.
 //! Activity appears when an event starts within 10 minutes, with a one-click meeting link.
 
+#[cfg(target_os = "macos")]
+pub mod eventkit;
+#[cfg(not(target_os = "macos"))]
+#[path = "eventkit_stub.rs"]
 pub mod eventkit;
 
 use super::super::{Module, ModuleCtx, Permission, activity::{ActivityInput, Priority}};
@@ -197,13 +201,11 @@ impl Module for Calendar {
                 if !is_openable_url(url) {
                     anyhow::bail!("refusing to open non-http url");
                 }
-                std::process::Command::new("open").arg(url).spawn()?;
+                crate::platform::open_url(url)?;
                 Ok(Value::Null)
             }
             "open_settings" => {
-                std::process::Command::new("open")
-                    .arg("x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")
-                    .spawn()?;
+                crate::platform::open_url("x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")?;
                 Ok(Value::Null)
             }
             _ => anyhow::bail!("unknown command: {name}"),

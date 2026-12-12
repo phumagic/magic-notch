@@ -50,6 +50,8 @@ impl Config {
 struct Inner {
     store: Mutex<Option<Arc<Store>>>,
     last_cc: AtomicIsize,
+    /// Store id of what the system clipboard currently holds (0 = unknown / not in history).
+    current_id: AtomicI64,
     /// Unix millis until which capturing is paused.
     paused_until: AtomicI64,
 }
@@ -95,7 +97,8 @@ fn capture(inner: &Inner, ctx: &ModuleCtx, cfg: &Config, store: &Store) {
     } else {
         return;
     };
-    if store.insert(new, cfg.limit).is_ok() {
+    if let Ok(id) = store.insert(new, cfg.limit) {
+        inner.current_id.store(id, Ordering::Relaxed);
         ctx.emit(json!({ "type": "changed" }));
         if cfg.peek {
             ctx.push_activity(ActivityInput {
@@ -133,6 +136,16 @@ struct Args {
 }
 
 impl Clipboard {
+    /// If the item the system clipboard currently holds was just deleted from history, empty the
+    /// clipboard too, otherwise Cmd+V would still paste it.
+    fn wipe_clipboard_if_deleted(&self, store: &Store) {
+        let id = self.inner.current_id.load(Ordering::Relaxed);
+        if id != 0 && store.get(id).ok().flatten().is_none() {
+            self.inner.last_cc.store(pasteboard::clear(), Ordering::Relaxed);
+            self.inner.current_id.store(0, Ordering::Relaxed);
+        }
+    }
+
     fn store(&self) -> anyhow::Result<Arc<Store>> {
         self.inner.store.lock().unwrap().clone().ok_or_else(|| anyhow::anyhow!("clipboard store not ready"))
     }
@@ -164,6 +177,7 @@ impl Module for Clipboard {
                 tokio::time::sleep(Duration::from_millis(POLL_MS)).await;
                 let cc = pasteboard::change_count();
                 if cc != inner.last_cc.swap(cc, Ordering::Relaxed) {
+                    inner.current_id.store(0, Ordering::Relaxed);
                     capture(&inner, &c, &cfg, &store);
                 }
             }
@@ -197,6 +211,7 @@ impl Module for Clipboard {
                 };
                 // Our own write must not be re-captured; just move it to the top.
                 self.inner.last_cc.store(cc, Ordering::Relaxed);
+                self.inner.current_id.store(it.id, Ordering::Relaxed);
                 store.touch(it.id)?;
                 Ok(json!(true))
             }
@@ -206,10 +221,13 @@ impl Module for Clipboard {
             }
             "delete" => {
                 store.delete(a.id)?;
+                self.wipe_clipboard_if_deleted(&store);
                 Ok(json!(true))
             }
             "clear" => {
-                if a.all { store.clear_all()?; Ok(json!(0)) } else { Ok(json!(store.clear_unpinned()?)) }
+                let n = if a.all { store.clear_all()?; 0 } else { store.clear_unpinned()? };
+                self.wipe_clipboard_if_deleted(&store);
+                Ok(json!(n))
             }
             "thumb" => {
                 let it = store.get(a.id)?.ok_or_else(|| anyhow::anyhow!("item not found"))?;

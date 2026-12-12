@@ -87,6 +87,7 @@ fn on_finished(ctx: &ModuleCtx, f: Finished) {
         compact: json!({ "done": true, "title": title }),
     });
     let _ = ctx.app.notification().builder().title(title).body(body).show();
+    #[cfg(target_os = "macos")]
     let _ = std::process::Command::new("afplay").arg("/System/Library/Sounds/Glass.aiff").spawn();
 }
 

@@ -1,8 +1,7 @@
-//! NSPasteboard access (polling `changeCount`) plus the pure privacy/classification logic.
+//! Pasteboard access (macOS: NSPasteboard polling `changeCount`; other OS: stub until the
+//! cross-platform clipboard lands) plus the pure privacy/classification logic.
 
 use super::store::Kind;
-use objc2_app_kit::{NSPasteboard, NSWorkspace};
-use objc2_foundation::{NSData, NSString};
 
 pub const TYPE_STRING: &str = "public.utf8-plain-text";
 pub const TYPE_PNG: &str = "public.png";
@@ -69,52 +68,92 @@ pub struct Snapshot {
     pub source_app: Option<String>,
 }
 
-pub fn change_count() -> isize {
-    NSPasteboard::generalPasteboard().changeCount()
-}
+#[cfg(target_os = "macos")]
+mod sys {
+    use super::{Snapshot, TYPE_PNG, TYPE_STRING, TYPE_TIFF};
+    use objc2_app_kit::{NSPasteboard, NSWorkspace};
+    use objc2_foundation::{NSData, NSString};
 
-pub fn frontmost_bundle_id() -> Option<String> {
-    let app = NSWorkspace::sharedWorkspace().frontmostApplication()?;
-    app.bundleIdentifier().map(|s| s.to_string())
-}
-
-/// Read type names first (cheap), then content only if `accept(types, source)` allows it.
-pub fn read(accept: impl FnOnce(&[String], Option<&str>) -> bool, want_images: bool) -> Option<Snapshot> {
-    let pb = NSPasteboard::generalPasteboard();
-    let types: Vec<String> = pb.types()?.iter().map(|t| t.to_string()).collect();
-    let source_app = frontmost_bundle_id();
-    if !accept(&types, source_app.as_deref()) {
-        return None;
+    pub fn change_count() -> isize {
+        NSPasteboard::generalPasteboard().changeCount()
     }
-    let has = |t: &str| types.iter().any(|x| x == t);
-    let text = if has(TYPE_STRING) { pb.stringForType(&NSString::from_str(TYPE_STRING)).map(|s| s.to_string()) } else { None };
-    let mut image = None;
-    if text.is_none() && want_images {
-        for t in [TYPE_PNG, TYPE_TIFF] {
-            if has(t) {
-                if let Some(d) = pb.dataForType(&NSString::from_str(t)) {
-                    image = Some((t == TYPE_TIFF, d.to_vec()));
-                    break;
+
+    pub fn frontmost_bundle_id() -> Option<String> {
+        let app = NSWorkspace::sharedWorkspace().frontmostApplication()?;
+        app.bundleIdentifier().map(|s| s.to_string())
+    }
+
+    /// Read type names first (cheap), then content only if `accept(types, source)` allows it.
+    pub fn read(accept: impl FnOnce(&[String], Option<&str>) -> bool, want_images: bool) -> Option<Snapshot> {
+        let pb = NSPasteboard::generalPasteboard();
+        let types: Vec<String> = pb.types()?.iter().map(|t| t.to_string()).collect();
+        let source_app = frontmost_bundle_id();
+        if !accept(&types, source_app.as_deref()) {
+            return None;
+        }
+        let has = |t: &str| types.iter().any(|x| x == t);
+        let text = if has(TYPE_STRING) { pb.stringForType(&NSString::from_str(TYPE_STRING)).map(|s| s.to_string()) } else { None };
+        let mut image = None;
+        if text.is_none() && want_images {
+            for t in [TYPE_PNG, TYPE_TIFF] {
+                if has(t) {
+                    if let Some(d) = pb.dataForType(&NSString::from_str(t)) {
+                        image = Some((t == TYPE_TIFF, d.to_vec()));
+                        break;
+                    }
                 }
             }
         }
+        Some(Snapshot { types, text, image, source_app })
     }
-    Some(Snapshot { types, text, image, source_app })
+
+    pub fn write_text(text: &str) -> isize {
+        let pb = NSPasteboard::generalPasteboard();
+        pb.clearContents();
+        pb.setString_forType(&NSString::from_str(text), &NSString::from_str(TYPE_STRING));
+        pb.changeCount()
+    }
+
+    pub fn clear() -> isize {
+        let pb = NSPasteboard::generalPasteboard();
+        pb.clearContents();
+        pb.changeCount()
+    }
+
+    pub fn write_png(png: &[u8]) -> isize {
+        let pb = NSPasteboard::generalPasteboard();
+        pb.clearContents();
+        pb.setData_forType(Some(&NSData::with_bytes(png)), &NSString::from_str(TYPE_PNG));
+        pb.changeCount()
+    }
 }
 
-pub fn write_text(text: &str) -> isize {
-    let pb = NSPasteboard::generalPasteboard();
-    pb.clearContents();
-    pb.setString_forType(&NSString::from_str(text), &NSString::from_str(TYPE_STRING));
-    pb.changeCount()
+#[cfg(not(target_os = "macos"))]
+mod sys {
+    use super::Snapshot;
+
+    pub fn change_count() -> isize {
+        0
+    }
+
+    pub fn read(_accept: impl FnOnce(&[String], Option<&str>) -> bool, _want_images: bool) -> Option<Snapshot> {
+        None
+    }
+
+    pub fn write_text(_text: &str) -> isize {
+        0
+    }
+
+    pub fn clear() -> isize {
+        0
+    }
+
+    pub fn write_png(_png: &[u8]) -> isize {
+        0
+    }
 }
 
-pub fn write_png(png: &[u8]) -> isize {
-    let pb = NSPasteboard::generalPasteboard();
-    pb.clearContents();
-    pb.setData_forType(Some(&NSData::with_bytes(png)), &NSString::from_str(TYPE_PNG));
-    pb.changeCount()
-}
+pub use sys::{change_count, clear, read, write_png, write_text};
 
 #[cfg(test)]
 mod tests {
