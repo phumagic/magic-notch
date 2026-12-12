@@ -18,23 +18,25 @@ die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 major="$(sw_vers -productVersion | cut -d. -f1)"
 [[ "$major" -ge 14 ]] || die "Cần macOS 14 trở lên / requires macOS 14+."
 
-find_installed() {
-  for d in /Applications "$HOME/Applications"; do
-    [[ -d "$d/$APP" ]] && { echo "$d"; return; }
-  done
-}
-
 quit_app() { osascript -e "quit app \"$APP_NAME\"" >/dev/null 2>&1 || true; sleep 1; }
 
 if [[ "${1:-}" == "--uninstall" ]]; then
   info "Gỡ cài đặt $APP_NAME"
   info "Lưu ý: nếu đã cài hook Claude Code, hãy bấm 'Gỡ hook' trong Cài đặt → Module → Dev trước khi gỡ app."
   quit_app
-  dir="$(find_installed || true)"
-  [[ -n "$dir" ]] && rm -rf "$dir/$APP" && info "Đã xóa $dir/$APP"
+  LSR=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+  for d in /Applications "$HOME/Applications"; do
+    if [[ -d "$d/$APP" ]]; then
+      "$LSR" -u "$d/$APP" >/dev/null 2>&1 || true
+      rm -rf "$d/$APP" || die "Không xóa được $d/$APP (thiếu quyền?). Thử: sudo rm -rf \"$d/$APP\""
+      info "Đã xóa $d/$APP"
+    fi
+  done
   rm -f "$HOME/Library/LaunchAgents/$APP_NAME.plist"
-  data=("$HOME/Library/Application Support/$BUNDLE_ID" "$HOME/Library/Logs/$BUNDLE_ID" "$HOME/Library/Caches/$BUNDLE_ID")
+  data=("$HOME/Library/Application Support/$BUNDLE_ID" "$HOME/Library/Logs/$BUNDLE_ID" "$HOME/Library/Caches/$BUNDLE_ID" "$HOME/Library/Preferences/$BUNDLE_ID.plist" "$HOME/Library/WebKit/$BUNDLE_ID" "$HOME/Library/HTTPStorages/$BUNDLE_ID")
   rm -rf "${data[@]}"
+  # Refresh Launchpad so no stale icon is left behind.
+  killall Dock >/dev/null 2>&1 || true
   info "Đã xóa dữ liệu và LaunchAgent."
   exit 0
 fi
