@@ -8,7 +8,7 @@ pub mod registry;
 
 // Phase 3-7 modules
 pub mod clipboard;
-pub mod dev;
+pub mod indicators;
 pub mod media;
 pub mod productivity;
 pub mod system;
@@ -57,11 +57,13 @@ pub struct ModuleCtx {
     pub id: &'static str,
     pub settings: Value,
     tasks: Arc<Mutex<Vec<JoinHandle<()>>>>,
+    /// Cleared on stop so a task mid-poll cannot push an activity after its module is gone.
+    alive: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl ModuleCtx {
     pub fn new(app: AppHandle, hub: ActivityHub, id: &'static str, settings: Value) -> Self {
-        Self { app, hub, id, settings, tasks: Arc::default() }
+        Self { app, hub, id, settings, tasks: Arc::default(), alive: Arc::new(true.into()) }
     }
 
     /// Emit `module://{id}` to the frontend.
@@ -70,6 +72,9 @@ impl ModuleCtx {
     }
 
     pub fn push_activity(&self, a: ActivityInput) {
+        if !self.alive.load(std::sync::atomic::Ordering::Acquire) {
+            return;
+        }
         self.hub.push(self.id, a);
     }
 
@@ -84,6 +89,7 @@ impl ModuleCtx {
     }
 
     pub fn abort_all(&self) {
+        self.alive.store(false, std::sync::atomic::Ordering::Release);
         for h in self.tasks.lock().unwrap().drain(..) {
             h.abort();
         }

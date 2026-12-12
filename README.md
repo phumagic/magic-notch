@@ -23,12 +23,16 @@ Requires macOS 14 (Sonoma) or newer. No `sudo`: installs to `/Applications` if w
 |---|---|---|
 | Media | Now playing, artwork, play/pause/next/prev (best effort, relies on a macOS workaround) | Automation (fallback only) |
 | System | Battery & charging live activity, CPU, RAM, network, disk | none |
+| Indicators | Keyboard input source (VI/EN), Caps Lock, mic/camera in use, download progress. EVKey/OpenKey/GoTiengViet are not system input sources, so their VI/EN toggle is not shown | none (Downloads folder prompt once) |
 | Clipboard | Text/link/image history, search, pin, sensitive-data filtering | none |
 | Timer | Pomodoro, countdown, stopwatch | Notifications |
 | Calendar | Next events, meeting links, "starts in N min" | Calendar |
-| Dev | Claude Code session monitor (running / waiting / done) + git status | none (installs a hook after you confirm the diff) |
 
 Modules you turn off do not run in the background.
+
+Upgrading from 0.1.x: the Dev module was removed. On first launch the app removes the Claude Code hook it
+may have added to `~/.claude/settings.json` (a backup is kept next to it); restart Claude Code afterwards.
+`install.sh --uninstall` also removes it.
 
 ## About the "unsigned" app
 
@@ -40,7 +44,7 @@ The source is public and releases are built by public CI. Notarization and a Hom
 ## Privacy
 
 No telemetry, no crash reporter, no network calls except checking GitHub for updates. Logs stay on your Mac
-(`~/Library/Logs`) and never contain clipboard content or Claude hook payloads. Report bugs via Settings → About → "Báo lỗi".
+(`~/Library/Logs`) and never contain clipboard content. Report bugs via Settings → About → "Báo lỗi".
 
 ## Development
 

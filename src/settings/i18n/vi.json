@@ -22,6 +22,6 @@
   "about.downloading": "Đang tải bản cập nhật…",
   "about.install": "Cài đặt & khởi động lại",
   "about.report": "Báo lỗi", "about.logs": "Mở thư mục log", "about.licenses": "Giấy phép bên thứ ba",
-  "about.privacy": "Không thu thập dữ liệu, không telemetry. Log chỉ nằm trên máy bạn và không chứa nội dung clipboard hay payload hook.",
+  "about.privacy": "Không thu thập dữ liệu, không telemetry. Log chỉ nằm trên máy bạn và không chứa nội dung clipboard.",
   "about.license": "Mã nguồn mở theo giấy phép MIT."
 }

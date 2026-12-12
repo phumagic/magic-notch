@@ -22,6 +22,6 @@
   "about.downloading": "Downloading update…",
   "about.install": "Install & restart",
   "about.report": "Report a bug", "about.logs": "Open log folder", "about.licenses": "Third-party licenses",
-  "about.privacy": "No data collection, no telemetry. Logs stay on your machine and never contain clipboard content or hook payloads.",
+  "about.privacy": "No data collection, no telemetry. Logs stay on your machine and never contain clipboard content.",
   "about.license": "Open source under the MIT license."
 }

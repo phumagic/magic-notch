@@ -21,7 +21,7 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = ["macos-private-api", "tray-icon"] }
 tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
-serde_json = { version = "1", features = ["preserve_order"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 tauri-plugin-global-shortcut = "2.4.1"
 tauri-plugin-store = "2.5.1"
 tokio = { version = "1.54.2", features = ["full"] }
@@ -34,12 +34,12 @@ sha2 = "0.11.3"
 base64 = "0.23.1"
 rusqlite = { version = "0.44.0", features = ["bundled"] }
 tauri-plugin-notification = "2.8.1"
-axum = "0.8.9"
-rand = "0.10.5"
 tauri-plugin-autostart = "2.7.0"
 tauri-plugin-log = "2.10.2"
 log = "0.4.35"
 regex = "1.13.2"
+notify = "8"
+plist = "1"
 image = { version = "0.25.10", default-features = false, features = ["png", "tiff"] }
 tauri-plugin-updater = "2.14.1"
 

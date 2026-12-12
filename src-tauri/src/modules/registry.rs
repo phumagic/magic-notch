@@ -1,6 +1,6 @@
 //! Registry: owns modules, enable/disable at runtime, config persistence.
 
-use super::{Module, ModuleCtx, Permission, activity::ActivityHub, clipboard, clock, config::Config, dev, media, productivity, system};
+use super::{Module, ModuleCtx, Permission, activity::ActivityHub, clipboard, clock, config::Config, indicators, media, productivity, system};
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::HashMap;
@@ -13,13 +13,13 @@ pub fn all_modules() -> Vec<Arc<dyn Module>> {
     let mut modules: Vec<Arc<dyn Module>> = vec![
         Arc::new(media::Media::new()),
         Arc::new(system::System),
+        Arc::new(indicators::Indicators),
         Arc::new(clipboard::Clipboard::default()),
         Arc::new(productivity::Timer::default()),
     ];
     // EventKit only exists on macOS: the calendar module is hidden elsewhere.
     #[cfg(target_os = "macos")]
     modules.push(Arc::new(productivity::Calendar::default()));
-    modules.push(Arc::new(dev::Dev::default()));
     modules.push(Arc::new(clock::Clock));
     modules
 }
@@ -52,6 +52,48 @@ impl Registry {
         Self { app, hub, modules, config: Mutex::new(config), running: Mutex::default() }
     }
 
+    fn module_ids(&self) -> Vec<&'static str> {
+        self.modules.iter().map(|m| m.id()).collect()
+    }
+
+    /// One-time cleanup of what the removed Dev module left behind: its Claude Code hook
+    /// (retried on the next launch if it fails) and its config entry.
+    pub async fn migrate_legacy(&self) {
+        let pending = !self.config.lock().await.legacy_dev_hook_removed;
+        let removed_hook = if pending {
+            let res = tokio::task::spawn_blocking(|| {
+                crate::legacy::claude_hook::default_settings_path().map(|p| crate::legacy::claude_hook::uninstall(&p))
+            })
+            .await;
+            match res {
+                Ok(Some(Ok(n))) => {
+                    log::info!("removed {n} legacy Claude hook entries");
+                    true
+                }
+                Ok(None) => true,
+                Ok(Some(Err(e))) => {
+                    log::warn!("legacy hook cleanup failed: {e:#}");
+                    false
+                }
+                Err(e) => {
+                    log::warn!("legacy hook cleanup panicked: {e}");
+                    false
+                }
+            }
+        } else {
+            false
+        };
+        let ids = self.module_ids();
+        let mut cfg = self.config.lock().await;
+        let dropped = cfg.retain_known(&ids);
+        if removed_hook {
+            cfg.legacy_dev_hook_removed = true;
+        }
+        if removed_hook || dropped {
+            cfg.save(&self.app);
+        }
+    }
+
     fn find(&self, id: &str) -> anyhow::Result<&Arc<dyn Module>> {
         self.modules.iter().find(|m| m.id() == id).ok_or_else(|| anyhow::anyhow!("unknown module: {id}"))
     }
@@ -72,19 +114,12 @@ impl Registry {
         cfg.save(&self.app);
     }
 
-    /// Replace the whole config (import/reset). Keeps secrets the incoming config does not carry.
+    /// Replace the whole config (import/reset). Keeps machine-local migration state.
     pub async fn replace_config(&self, mut new: Config) {
-        let old = self.config.lock().await.clone();
+        new.legacy_dev_hook_removed = self.config.lock().await.legacy_dev_hook_removed;
+        new.retain_known(&self.module_ids());
         for m in &self.modules {
-            let id = m.id();
-            let token = old.modules.get(id).and_then(|o| o.settings.get("token").cloned());
-            let entry = new.module(id, m.default_enabled());
-            if let Some(tok) = token {
-                if !entry.settings.is_object() {
-                    entry.settings = serde_json::json!({});
-                }
-                entry.settings["token"] = tok;
-            }
+            new.module(m.id(), m.default_enabled());
         }
         let ids: Vec<&'static str> = self.running.lock().await.keys().copied().collect();
         for id in ids {
@@ -157,14 +192,7 @@ impl Registry {
         let m = self.find(id)?.clone();
         {
             let mut cfg = self.config.lock().await;
-            let entry = cfg.module(m.id(), m.default_enabled());
-            // The webview never sees secrets, so keep the stored token across settings saves.
-            let token = entry.settings.get("token").cloned();
-            let mut settings = settings;
-            if let (Some(tok), Value::Object(map)) = (token, &mut settings) {
-                map.entry("token").or_insert(tok);
-            }
-            entry.settings = settings;
+            cfg.module(m.id(), m.default_enabled()).settings = settings;
             cfg.save(&self.app);
         }
         // Restart so the module re-reads its settings.

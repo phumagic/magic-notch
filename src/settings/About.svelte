@@ -16,7 +16,7 @@
     ["Tauri", "MIT / Apache-2.0"],
     ["tauri-nspanel", "MIT / Apache-2.0"],
     ["Svelte", "MIT"],
-    ["sysinfo, starship-battery, rusqlite, axum, tokio", "MIT / Apache-2.0"],
+    ["sysinfo, starship-battery, rusqlite, tokio", "MIT / Apache-2.0"],
   ];
 
   onMount(async () => { info = await invoke("app_info"); checkUpdate(); });

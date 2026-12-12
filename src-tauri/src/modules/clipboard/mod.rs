@@ -159,10 +159,6 @@ impl Module for Clipboard {
     fn label(&self) -> &'static str {
         "Clipboard"
     }
-    fn default_enabled(&self) -> bool {
-        false
-    }
-
     async fn start(&self, ctx: ModuleCtx) -> anyhow::Result<()> {
         let dir: PathBuf = ctx.app.path().app_data_dir()?.join("clipboard");
         let store = Arc::new(Store::open(&dir)?);

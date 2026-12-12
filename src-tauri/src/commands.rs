@@ -81,7 +81,7 @@ pub async fn appearance_set(app: AppHandle, reg: Reg<'_>, cfg: AppearanceConfig)
     Ok(())
 }
 
-/// Config as pretty JSON, secrets (hook token) removed.
+/// Config as pretty JSON, secrets removed.
 #[tauri::command]
 pub async fn config_export(reg: Reg<'_>) -> Result<String, String> {
     serde_json::to_string_pretty(&reg.config().await.exportable()).map_err(|e| e.to_string())

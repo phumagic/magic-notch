@@ -22,8 +22,19 @@ quit_app() { osascript -e "quit app \"$APP_NAME\"" >/dev/null 2>&1 || true; slee
 
 if [[ "${1:-}" == "--uninstall" ]]; then
   info "Gỡ cài đặt $APP_NAME"
-  info "Lưu ý: nếu đã cài hook Claude Code, hãy bấm 'Gỡ hook' trong Cài đặt → Module → Dev trước khi gỡ app."
   quit_app
+  # Remove the Claude Code hook older versions (Dev module) may have left in ~/.claude/settings.json.
+  # Only 0.2.0+ knows --remove-claude-hook; older builds would just launch the app.
+  for d in /Applications "$HOME/Applications"; do
+    bin="$d/$APP/Contents/MacOS/magic-notch"
+    [[ -x "$bin" ]] || continue
+    ver="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$d/$APP/Contents/Info.plist" 2>/dev/null || echo 0)"
+    if [[ "$ver" == 0.0.* || "$ver" == 0.1.* || "$ver" == 0 ]]; then
+      info "Bản $ver cũ: nếu đã cài hook Claude Code (module Dev), hãy xóa các mục chứa /claude/hook trong ~/.claude/settings.json."
+    else
+      "$bin" --remove-claude-hook || true
+    fi
+  done
   LSR=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
   for d in /Applications "$HOME/Applications"; do
     if [[ -d "$d/$APP" ]]; then

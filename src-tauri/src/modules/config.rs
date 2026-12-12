@@ -80,6 +80,9 @@ pub struct Config {
     pub appearance: AppearanceConfig,
     #[serde(default)]
     pub modules: BTreeMap<String, ModuleConfig>,
+    /// The removed Dev module's Claude Code hook has been cleaned from `~/.claude/settings.json`.
+    #[serde(default)]
+    pub legacy_dev_hook_removed: bool,
 }
 
 impl Default for Config {
@@ -90,6 +93,7 @@ impl Default for Config {
             island: IslandConfig::default(),
             appearance: AppearanceConfig::default(),
             modules: BTreeMap::new(),
+            legacy_dev_hook_removed: false,
         }
     }
 }
@@ -117,8 +121,15 @@ impl Config {
         self.version = CONFIG_VERSION;
     }
 
+    /// Drop entries for modules that no longer exist (e.g. "dev"). Returns true if any were dropped.
+    pub fn retain_known(&mut self, ids: &[&str]) -> bool {
+        let before = self.modules.len();
+        self.modules.retain(|k, _| ids.contains(&k.as_str()));
+        before != self.modules.len()
+    }
+
     pub fn module(&mut self, id: &str, default_enabled: bool) -> &mut ModuleConfig {
-        let next = self.modules.len() as u32;
+        let next = self.modules.values().map(|m| m.order + 1).max().unwrap_or(0);
         self.modules.entry(id.to_string()).or_insert(ModuleConfig {
             enabled: default_enabled,
             order: next,
@@ -166,10 +177,10 @@ mod tests {
 
     #[test]
     fn import_drops_tokens_and_rejects_newer_versions() {
-        let j = r#"{"version":1,"modules":{"dev":{"enabled":true,"order":0,"settings":{"port":1,"token":"s3cret"}}},"junk":1}"#;
+        let j = r#"{"version":1,"modules":{"legacy":{"enabled":true,"order":0,"settings":{"port":1,"token":"s3cret"}}},"junk":1}"#;
         let c = Config::from_import(j).unwrap();
-        assert!(c.modules["dev"].settings.get("token").is_none());
-        assert_eq!(c.modules["dev"].settings["port"], 1);
+        assert!(c.modules["legacy"].settings.get("token").is_none());
+        assert_eq!(c.modules["legacy"].settings["port"], 1);
         assert!(Config::from_import(r#"{"version":99}"#).is_err());
         assert!(Config::from_import("not json").is_err());
     }
@@ -179,5 +190,17 @@ mod tests {
         let c: Config = serde_json::from_str(r#"{"version":1,"island":{"screen":"main"}}"#).unwrap();
         assert_eq!(c.island.screen, "main");
         assert_eq!(c.appearance.language, "vi");
+        assert!(!c.legacy_dev_hook_removed);
+    }
+
+    #[test]
+    fn retain_known_drops_removed_modules() {
+        let mut c: Config = serde_json::from_str(
+            r#"{"version":1,"modules":{"dev":{"enabled":true,"order":5},"media":{"enabled":true,"order":0}}}"#,
+        ).unwrap();
+        assert!(c.retain_known(&["media", "clock"]));
+        assert_eq!(c.modules.keys().collect::<Vec<_>>(), ["media"]);
+        assert!(!c.retain_known(&["media"]));
+        assert_eq!(c.module("clock", true).order, 1, "new module goes after the highest order");
     }
 }

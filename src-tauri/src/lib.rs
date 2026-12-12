@@ -1,5 +1,7 @@
 mod commands;
+mod fswatch;
 mod island;
+mod legacy;
 mod modules;
 mod platform;
 mod tray;
@@ -10,6 +12,8 @@ use modules::{activity::ActivityHub, registry::Registry};
 use std::sync::Arc;
 use tauri::{Emitter, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+
+pub use legacy::remove_claude_hook_cli;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -96,7 +100,10 @@ pub fn run() {
             }
             island::start(&handle, island);
 
-            tauri::async_runtime::spawn(async move { registry.start_enabled().await });
+            tauri::async_runtime::spawn(async move {
+                registry.migrate_legacy().await;
+                registry.start_enabled().await
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
