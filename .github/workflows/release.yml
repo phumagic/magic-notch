@@ -125,9 +125,43 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: out/*, if-no-files-found: error }
 
+  build-linux:
+    needs: check
+    if: needs.check.outputs.new == 'true'
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: pnpm }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - name: System dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libdbus-1-dev libxdo-dev
+      - run: pnpm install --frozen-lockfile
+      - name: Build AppImage + deb
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: pnpm tauri build --bundles appimage,deb
+      - name: Collect release assets
+        run: |
+          set -euo pipefail
+          B=src-tauri/target/release/bundle
+          mkdir -p out
+          cp "$B"/appimage/*.AppImage out/magic-notch_amd64.AppImage
+          cp "$B"/appimage/*.AppImage.sig out/magic-notch_amd64.AppImage.sig
+          cp "$B"/deb/*.deb out/magic-notch_amd64.deb
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: out/*, if-no-files-found: error }
+
   # Single writer of latest.json + the GitHub release, so platforms never overwrite each other.
   publish:
-    needs: [check, build-macos, build-windows]
+    needs: [check, build-macos, build-windows, build-linux]
     runs-on: ubuntu-latest
     env:
       TAG: ${{ needs.check.outputs.tag }}
@@ -140,13 +174,14 @@ jobs:
         run: |
           set -euo pipefail
           cd out
-          sha256sum magic-notch_universal.app.tar.gz magic-notch_x64-setup.exe > SHA256SUMS
+          sha256sum magic-notch_universal.app.tar.gz magic-notch_x64-setup.exe magic-notch_amd64.AppImage magic-notch_amd64.deb > SHA256SUMS
           BASE="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
-          MS="$(cat magic-notch_universal.app.tar.gz.sig)"; WS="$(cat magic-notch_x64-setup.exe.sig)"
-          jq -n --arg v "${TAG#v}" --arg d "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg b "$BASE" --arg ms "$MS" --arg ws "$WS" \
+          MS="$(cat magic-notch_universal.app.tar.gz.sig)"; WS="$(cat magic-notch_x64-setup.exe.sig)"; LS="$(cat magic-notch_amd64.AppImage.sig)"
+          jq -n --arg v "${TAG#v}" --arg d "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg b "$BASE" --arg ms "$MS" --arg ws "$WS" --arg ls "$LS" \
             '{version:$v, notes:"", pub_date:$d, platforms:{
               "darwin-aarch64":{signature:$ms,url:($b+"/magic-notch_universal.app.tar.gz")},
               "darwin-x86_64":{signature:$ms,url:($b+"/magic-notch_universal.app.tar.gz")},
-              "windows-x86_64":{signature:$ws,url:($b+"/magic-notch_x64-setup.exe")}}}' > latest.json
+              "windows-x86_64":{signature:$ws,url:($b+"/magic-notch_x64-setup.exe")},
+              "linux-x86_64":{signature:$ls,url:($b+"/magic-notch_amd64.AppImage")}}}' > latest.json
       - name: Publish release
         run: gh release create "$TAG" out/* --target "$GITHUB_SHA" --generate-notes --title "$TAG"

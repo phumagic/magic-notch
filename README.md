@@ -21,12 +21,32 @@ Requires macOS 14 (Sonoma) or newer. No `sudo`: installs to `/Applications` if w
 
 | Platform | Status |
 |---|---|
-| macOS 14+ (Apple Silicon & Intel) | Supported. Install with the command above. |
-| Windows 10/11 (x64) | In development. No installer yet; the code builds in CI but media and clipboard are not implemented. |
-| Linux (X11 first, AppImage + deb) | Planned. No installer yet. |
+| macOS 14+ (Apple Silicon & Intel) | Supported. |
+| Windows 10/11 (x64) | Early build. Media and clipboard are not implemented yet; the Calendar module is macOS-only. |
+| Linux (x86_64, X11 first) | Early build (AppImage + deb). Same gaps as Windows. Wayland has no reliable always-on-top overlay. |
 
-Windows and Linux are not installable today. This section will list the install commands and known limitations
-(unsigned Windows installer, Wayland overlay support) once releases are available.
+### Windows (PowerShell)
+
+```powershell
+irm https://raw.githubusercontent.com/phumagic/magic-notch/main/install.ps1 | iex
+```
+
+Uninstall:
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/phumagic/magic-notch/main/install.ps1))) -Uninstall
+```
+
+Per-user install, no admin. The installer is not code-signed, so SmartScreen may warn; the script verifies SHA256.
+
+### Linux
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/phumagic/magic-notch/main/install.sh | bash
+```
+
+Installs the AppImage to `~/.local/bin` and adds a launcher entry (needs `libfuse2`; GNOME needs the AppIndicator
+extension for the tray icon). Uninstall: same command with `bash -s -- --uninstall`. A `.deb` is also attached to each release.
 
 ## Modules
 
