@@ -22,15 +22,37 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Build MediaRemote adapter framework
         run: ./scripts/build-mediaremote.sh
-      - name: Build, sign (self-signed) and bundle
+      - name: Build app bundle
         env:
-          # Self-signed code-signing cert (see scripts/make-selfsigned-cert.sh). Stable cert => TCC permissions survive updates.
-          APPLE_CERTIFICATE: ${{ secrets.SELF_SIGN_CERT_P12 }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.SELF_SIGN_CERT_PASSWORD }}
-          APPLE_SIGNING_IDENTITY: "Magic Notch Self-Signed"
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: pnpm tauri build --target universal-apple-darwin --bundles app
+      # Tauri only accepts "valid" (trusted) identities, which a self-signed cert is not,
+      # so sign with codesign directly. Stable cert => TCC permissions survive updates.
+      - name: Sign with self-signed certificate and repack updater archive
+        env:
+          CERT_P12: ${{ secrets.SELF_SIGN_CERT_P12 }}
+          CERT_PASSWORD: ${{ secrets.SELF_SIGN_CERT_PASSWORD }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          IDENTITY="Magic Notch Self-Signed"
+          KC="$RUNNER_TEMP/sign.keychain-db"; KCPW="$(uuidgen)"
+          security create-keychain -p "$KCPW" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KCPW" "$KC"
+          echo "$CERT_P12" | base64 -d > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KC" -P "$CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KCPW" "$KC"
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          rm -f "$RUNNER_TEMP/cert.p12"
+          B=src-tauri/target/universal-apple-darwin/release/bundle/macos
+          codesign --force --deep --sign "$IDENTITY" --keychain "$KC" --entitlements src-tauri/entitlements.plist "$B/Magic Notch.app"
+          codesign --verify --deep --strict "$B/Magic Notch.app"
+          rm -f "$B/Magic Notch.app.tar.gz" "$B/Magic Notch.app.tar.gz.sig"
+          tar -C "$B" -czf "$B/Magic Notch.app.tar.gz" "Magic Notch.app"
+          pnpm tauri signer sign -p "${TAURI_SIGNING_PRIVATE_KEY_PASSWORD:-}" "$B/Magic Notch.app.tar.gz"
       - name: Collect release assets
         run: |
           set -euo pipefail
