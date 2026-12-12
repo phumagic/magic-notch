@@ -17,6 +17,17 @@ curl -fsSL https://raw.githubusercontent.com/phumagic/magic-notch/main/install.s
 
 Requires macOS 14 (Sonoma) or newer. No `sudo`: installs to `/Applications` if writable, otherwise `~/Applications`.
 
+## Platforms
+
+| Platform | Status |
+|---|---|
+| macOS 14+ (Apple Silicon & Intel) | Supported. Install with the command above. |
+| Windows 10/11 (x64) | In development. No installer yet; the code builds in CI but media and clipboard are not implemented. |
+| Linux (X11 first, AppImage + deb) | Planned. No installer yet. |
+
+Windows and Linux are not installable today. This section will list the install commands and known limitations
+(unsigned Windows installer, Wayland overlay support) once releases are available.
+
 ## Modules
 
 | Module | What it does | Permission |
