@@ -27,7 +27,7 @@
 {#if s.permission === "denied"}
   <div class="empty">
     <div>Chưa có quyền truy cập Lịch.</div>
-    <div class="dim">Mở Cài đặt hệ thống &gt; Quyền riêng tư &amp; Bảo mật &gt; Lịch rồi bật cho Dynamic Island.</div>
+    <div class="dim">Mở Cài đặt hệ thống &gt; Quyền riêng tư &amp; Bảo mật &gt; Lịch rồi bật cho Magic Notch.</div>
     <button onclick={openSettings}>Mở Cài đặt hệ thống</button>
   </div>
 {:else if s.permission !== "granted"}

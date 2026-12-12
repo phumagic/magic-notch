@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Dynamic Island",
+  "productName": "Magic Notch",
   "version": "0.1.0",
-  "identifier": "com.phumagic.dynamicisland",
+  "identifier": "com.phumagic.magicnotch",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
@@ -51,13 +51,13 @@
     },
     "createUpdaterArtifacts": true,
     "category": "Utility",
-    "shortDescription": "Dynamic Island for the Mac notch"
+    "shortDescription": "Magic Notch for the Mac notch"
   },
   "plugins": {
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU0MzFFRTZGNDYzMzQ1NEQKUldSTlJUTkdiKzR4VkY3dXB3UWxmaXYvaHRYZGZpMkphdXIydXVlVWliamVhNmw0eGZGZVhPV2QK",
       "endpoints": [
-        "https://github.com/phumagic/dynamic-island/releases/latest/download/latest.json"
+        "https://github.com/phumagic/magic-notch/releases/latest/download/latest.json"
       ]
     }
   }

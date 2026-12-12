@@ -3,10 +3,10 @@
 # A STABLE certificate keeps the app's designated requirement constant, so macOS remembers
 # granted permissions (Calendar, Automation...) across updates. LOSE IT = users get re-prompted.
 #
-# Output: ./dynamic-island-selfsign.p12 (+ prints the base64 for the GitHub secret).
+# Output: ./magic-notch-selfsign.p12 (+ prints the base64 for the GitHub secret).
 # Back the .p12 up offline in two places. NEVER commit it.
 set -euo pipefail
-NAME="Dynamic Island Self-Signed"
+NAME="Magic Notch Self-Signed"
 PASS="${1:-$(openssl rand -base64 18)}"
 DIR="$(mktemp -d)"; trap 'rm -rf "$DIR"' EXIT
 
@@ -24,8 +24,8 @@ extendedKeyUsage = critical,codeSigning
 CNF
 
 openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -keyout "$DIR/key.pem" -out "$DIR/cert.pem" -config "$DIR/openssl.cnf"
-openssl pkcs12 -export -inkey "$DIR/key.pem" -in "$DIR/cert.pem" -name "$NAME" -out dynamic-island-selfsign.p12 -passout "pass:$PASS"
+openssl pkcs12 -export -inkey "$DIR/key.pem" -in "$DIR/cert.pem" -name "$NAME" -out magic-notch-selfsign.p12 -passout "pass:$PASS"
 
-echo "Created dynamic-island-selfsign.p12"
+echo "Created magic-notch-selfsign.p12"
 echo "SELF_SIGN_CERT_PASSWORD = $PASS"
-echo "SELF_SIGN_CERT_P12 (base64) -> run: base64 -i dynamic-island-selfsign.p12 | pbcopy"
+echo "SELF_SIGN_CERT_P12 (base64) -> run: base64 -i magic-notch-selfsign.p12 | pbcopy"

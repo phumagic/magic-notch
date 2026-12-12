@@ -6,7 +6,7 @@
   import Row from "./Row.svelte";
 
   // Repo placeholder until the app name/repo is finalized (see plan.md "Chốt tên app").
-  const REPO = "phumagic/dynamic-island";
+  const REPO = "phumagic/magic-notch";
   let info = $state({ version: "", macos: "", log_dir: "" as string | null });
   let upd = $state("");
   let newVersion = $state<string | null>(null);

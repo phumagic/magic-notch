@@ -25,7 +25,7 @@ pub fn run() {
         .plugin(
             tauri_plugin_log::Builder::new()
                 .clear_targets()
-                .target(tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::LogDir { file_name: Some("dynamic-island".into()) }))
+                .target(tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::LogDir { file_name: Some("magic-notch".into()) }))
                 .max_file_size(5_000_000)
                 .rotation_strategy(tauri_plugin_log::RotationStrategy::KeepOne)
                 .level(log::LevelFilter::Info)
@@ -134,7 +134,7 @@ pub fn open_settings(app: &tauri::AppHandle) {
         return;
     }
     let _ = tauri::WebviewWindowBuilder::new(app, "settings", tauri::WebviewUrl::App("settings".into()))
-        .title("Dynamic Island — Cài đặt")
+        .title("Magic Notch — Cài đặt")
         .inner_size(760.0, 540.0)
         .min_inner_size(640.0, 440.0)
         .center()
@@ -148,7 +148,7 @@ pub fn open_onboarding(app: &tauri::AppHandle) {
         return;
     }
     let _ = tauri::WebviewWindowBuilder::new(app, "onboarding", tauri::WebviewUrl::App("onboarding".into()))
-        .title("Dynamic Island")
+        .title("Magic Notch")
         .inner_size(560.0, 520.0)
         .resizable(false)
         .center()

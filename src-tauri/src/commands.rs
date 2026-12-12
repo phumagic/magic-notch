@@ -165,7 +165,7 @@ pub fn open_logs_dir(app: AppHandle) -> Result<(), String> {
 pub async fn config_export_file(app: AppHandle, reg: Reg<'_>) -> Result<String, String> {
     let json = serde_json::to_string_pretty(&reg.config().await.exportable()).map_err(|e| e.to_string())?;
     let dir = app.path().download_dir().map_err(|e| e.to_string())?;
-    let path = dir.join("dynamic-island-config.json");
+    let path = dir.join("magic-notch-config.json");
     std::fs::write(&path, json).map_err(|e| e.to_string())?;
     let _ = std::process::Command::new("/usr/bin/open").arg("-R").arg(&path).spawn();
     Ok(path.to_string_lossy().into_owned())

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Dynamic Island installer. No sudo, SHA256 + codesign verified, HTTPS only.
-#   Install:   curl -fsSL https://raw.githubusercontent.com/phumagic/dynamic-island/main/install.sh | bash
-#   Uninstall: curl -fsSL https://raw.githubusercontent.com/phumagic/dynamic-island/main/install.sh | bash -s -- --uninstall
+# Magic Notch installer. No sudo, SHA256 + codesign verified, HTTPS only.
+#   Install:   curl -fsSL https://raw.githubusercontent.com/phumagic/magic-notch/main/install.sh | bash
+#   Uninstall: curl -fsSL https://raw.githubusercontent.com/phumagic/magic-notch/main/install.sh | bash -s -- --uninstall
 set -euo pipefail
 
-REPO="phumagic/dynamic-island"
-APP_NAME="Dynamic Island"
+REPO="phumagic/magic-notch"
+APP_NAME="Magic Notch"
 APP="$APP_NAME.app"
-ASSET="dynamic-island_universal.app.tar.gz"
-BUNDLE_ID="com.phumagic.dynamicisland"
+ASSET="magic-notch_universal.app.tar.gz"
+BUNDLE_ID="com.phumagic.magicnotch"
 BASE="https://github.com/$REPO/releases/latest/download"
 
 info() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }

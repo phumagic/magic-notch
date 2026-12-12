@@ -27,7 +27,7 @@ jobs:
           # Self-signed code-signing cert (see scripts/make-selfsigned-cert.sh). Stable cert => TCC permissions survive updates.
           APPLE_CERTIFICATE: ${{ secrets.SELF_SIGN_CERT_P12 }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.SELF_SIGN_CERT_PASSWORD }}
-          APPLE_SIGNING_IDENTITY: "Dynamic Island Self-Signed"
+          APPLE_SIGNING_IDENTITY: "Magic Notch Self-Signed"
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: pnpm tauri build --target universal-apple-darwin --bundles app
@@ -37,11 +37,11 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           B=src-tauri/target/universal-apple-darwin/release/bundle/macos
           mkdir -p out
-          cp "$B/Dynamic Island.app.tar.gz" out/dynamic-island_universal.app.tar.gz
-          cp "$B/Dynamic Island.app.tar.gz.sig" out/dynamic-island_universal.app.tar.gz.sig
-          (cd out && shasum -a 256 dynamic-island_universal.app.tar.gz > SHA256SUMS)
-          SIG="$(cat out/dynamic-island_universal.app.tar.gz.sig)"
-          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/dynamic-island_universal.app.tar.gz"
+          cp "$B/Magic Notch.app.tar.gz" out/magic-notch_universal.app.tar.gz
+          cp "$B/Magic Notch.app.tar.gz.sig" out/magic-notch_universal.app.tar.gz.sig
+          (cd out && shasum -a 256 magic-notch_universal.app.tar.gz > SHA256SUMS)
+          SIG="$(cat out/magic-notch_universal.app.tar.gz.sig)"
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/magic-notch_universal.app.tar.gz"
           jq -n --arg v "$VERSION" --arg s "$SIG" --arg u "$URL" --arg d "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             '{version:$v, notes:"", pub_date:$d, platforms:{"darwin-aarch64":{signature:$s,url:$u},"darwin-x86_64":{signature:$s,url:$u}}}' > out/latest.json
       - name: Publish release

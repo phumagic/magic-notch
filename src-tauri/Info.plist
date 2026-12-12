@@ -3,8 +3,8 @@
 <plist version="1.0">
 <dict>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Dynamic Island cần quyền đọc lịch để hiển thị sự kiện sắp tới và nhắc bạn trước cuộc họp.</string>
+	<string>Magic Notch cần quyền đọc lịch để hiển thị sự kiện sắp tới và nhắc bạn trước cuộc họp.</string>
 	<key>NSCalendarsUsageDescription</key>
-	<string>Dynamic Island cần quyền đọc lịch để hiển thị sự kiện sắp tới và nhắc bạn trước cuộc họp.</string>
+	<string>Magic Notch cần quyền đọc lịch để hiển thị sự kiện sắp tới và nhắc bạn trước cuộc họp.</string>
 </dict>
 </plist>

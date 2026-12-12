@@ -1,18 +1,18 @@
-# Dynamic Island for macOS
+# Magic Notch for macOS
 
-A lightweight Dynamic Island that lives in your MacBook's notch (or at the top of the screen on Macs without one).
+A lightweight Dynamic-Island-style widget that lives in your MacBook's notch (or at the top of the screen on Macs without one).
 Hover, click or press **⌥ Space** to expand. Built with Tauri v2 + Svelte 5. Free, open source (MIT), no telemetry.
 
 ## Install
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/phumagic/dynamic-island/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/phumagic/magic-notch/main/install.sh | bash
 ```
 
 Uninstall (removes the app, LaunchAgent and data):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/phumagic/dynamic-island/main/install.sh | bash -s -- --uninstall
+curl -fsSL https://raw.githubusercontent.com/phumagic/magic-notch/main/install.sh | bash -s -- --uninstall
 ```
 
 Requires macOS 14 (Sonoma) or newer. No `sudo`: installs to `/Applications` if writable, otherwise `~/Applications`.
