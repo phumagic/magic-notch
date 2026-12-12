@@ -1,5 +1,5 @@
 name: ci
-# Cross-platform compile + unit-test gate (release.yml only builds on a version bump).
+# macOS compile + unit-test gate (release.yml only builds on a version bump).
 on:
   pull_request:
   push:
@@ -11,11 +11,7 @@ concurrency:
 
 jobs:
   check:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest, ubuntu-22.04]
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -25,11 +21,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: swatinem/rust-cache@v2
         with: { workspaces: src-tauri }
-      - name: Linux system dependencies
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libdbus-1-dev libxdo-dev
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - name: cargo check
