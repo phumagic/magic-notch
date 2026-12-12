@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Capability for island + settings windows",
+  "windows": [
+    "main",
+    "settings"
+  ],
+  "permissions": [
+    "core:default",
+    "opener:default",
+    "store:default",
+    "global-shortcut:default",
+    "core:window:allow-start-dragging"
+  ]
+}
