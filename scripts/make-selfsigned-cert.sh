@@ -24,7 +24,7 @@ extendedKeyUsage = critical,codeSigning
 CNF
 
 openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -keyout "$DIR/key.pem" -out "$DIR/cert.pem" -config "$DIR/openssl.cnf"
-openssl pkcs12 -export -inkey "$DIR/key.pem" -in "$DIR/cert.pem" -name "$NAME" -out magic-notch-selfsign.p12 -passout "pass:$PASS"
+openssl pkcs12 -export -inkey "$DIR/key.pem" -in "$DIR/cert.pem" -name "$NAME" -out magic-notch-selfsign.p12 -passout "pass:$PASS" -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1
 
 echo "Created magic-notch-selfsign.p12"
 echo "SELF_SIGN_CERT_PASSWORD = $PASS"
