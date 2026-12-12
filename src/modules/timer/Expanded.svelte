@@ -42,7 +42,7 @@
     </div>
     <div class="body">
       <div class="dial">
-        <svg width="130" height="130" viewBox="0 0 130 130">
+        <svg width="100%" height="100%" viewBox="0 0 130 130">
           <circle cx="65" cy="65" r={R} class="track" />
           <circle cx="65" cy="65" r={R} class="ring" class:brk={s.phase !== "work" && s.mode === "pomodoro"} stroke-dasharray={C} stroke-dashoffset={C * (1 - pct)} transform="rotate(-90 65 65)" />
         </svg>
@@ -71,15 +71,15 @@
 {/if}
 
 <style>
-  .wrap { display: flex; flex-direction: column; gap: var(--space-3); height: 100%; }
+  .wrap { display: flex; flex-direction: column; gap: var(--space-2); height: 100%; min-height: 0; }
   .tabs { display: flex; gap: var(--space-2); }
   .tab, button { background: var(--card); color: var(--text); border: 0; border-radius: 999px; padding: 6px 14px; font: inherit; cursor: pointer; }
   .tab:hover, button:hover { background: var(--card-hover); }
   .tab.on { background: var(--accent); }
   .body { display: flex; align-items: center; gap: var(--space-5); flex: 1; justify-content: center; }
-  .dial { position: relative; width: 130px; height: 130px; }
+  .dial { position: relative; width: 104px; height: 104px; flex: none; }
   .center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
-  .time { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .time { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .track { fill: none; stroke: var(--card); stroke-width: 8; }
   .ring { fill: none; stroke: var(--danger); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
   .ring.brk { stroke: var(--ok); }

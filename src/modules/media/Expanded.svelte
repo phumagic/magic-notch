@@ -97,7 +97,9 @@
 <style>
   .empty { display: grid; place-items: center; height: 100%; }
   .media { display: flex; gap: var(--space-4); height: 100%; align-items: center; }
-  .art img, .art .ph { width: 140px; height: 140px; border-radius: var(--radius-card); object-fit: cover; display: block; }
+  .art { width: 140px; height: 140px; display: grid; place-items: center; flex: none; }
+  .art img { max-width: 140px; max-height: 140px; width: auto; height: auto; border-radius: var(--radius-card); object-fit: contain; display: block; }
+  .art .ph { width: 140px; height: 140px; border-radius: var(--radius-card); }
   .art .ph { display: grid; place-items: center; background: var(--card); color: var(--text-dim); font-size: 40px; }
   .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-3); }
   .head { display: flex; align-items: flex-start; gap: var(--space-2); }
