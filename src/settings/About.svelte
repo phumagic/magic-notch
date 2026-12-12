@@ -20,8 +20,18 @@
   ];
 
   onMount(async () => { info = await invoke("app_info"); checkUpdate(); });
+  let installing = $state(false);
+  // No window.confirm(): WKWebView/WebView2 in Tauri drop it silently, so the click did nothing.
+  // The button label already says what it does.
   async function install() {
-    if (confirm(`${t("about.install")} ${newVersion}?`)) await invoke("install_update").catch((e) => (upd = String(e)));
+    installing = true;
+    upd = t("about.downloading");
+    try {
+      await invoke("install_update"); // relaunches the app on success
+    } catch (e) {
+      upd = String(e);
+      installing = false;
+    }
   }
 
   function report() {
@@ -41,7 +51,7 @@
 <div class="card">
   <Row label={t("about.version")}><span>{info.version}</span></Row>
   <Row label={t("about.macos")}><span>{info.macos}</span></Row>
-  <Row label={t("about.update")}><button class="btn" onclick={checkUpdate}>{t("about.update")}</button>{#if upd}<span class="dim">{upd}</span>{/if}{#if newVersion}<button class="btn" onclick={install}>{t("about.install")}</button>{/if}</Row>
+  <Row label={t("about.update")}><button class="btn" onclick={checkUpdate}>{t("about.update")}</button>{#if upd}<span class="dim">{upd}</span>{/if}{#if newVersion}<button class="btn" disabled={installing} onclick={install}>{t("about.install")}</button>{/if}</Row>
   <Row label={t("about.report")}><button class="btn" onclick={report}>{t("about.report")}</button><button class="btn" onclick={() => invoke("open_logs_dir")}>{t("about.logs")}</button></Row>
 </div>
 <p class="note">{t("about.privacy")}<br />{t("about.license")}</p>

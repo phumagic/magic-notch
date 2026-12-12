@@ -19,6 +19,7 @@
   "perm.Calendar": "Lịch", "perm.Automation": "Automation", "perm.Accessibility": "Trợ năng", "perm.Network": "Mạng",
   "shortcuts.toggle": "Mở/đóng island", "shortcuts.record": "Nhấn tổ hợp phím…", "shortcuts.change": "Đổi", "shortcuts.hint": "Cần ít nhất một phím bổ trợ (⌘ ⌥ ⌃ ⇧).",
   "about.version": "Phiên bản", "about.macos": "macOS", "about.update": "Kiểm tra cập nhật", "about.uptodate": "Đang dùng bản mới nhất", "about.updating": "Có bản mới",
+  "about.downloading": "Đang tải bản cập nhật…",
   "about.install": "Cài đặt & khởi động lại",
   "about.report": "Báo lỗi", "about.logs": "Mở thư mục log", "about.licenses": "Giấy phép bên thứ ba",
   "about.privacy": "Không thu thập dữ liệu, không telemetry. Log chỉ nằm trên máy bạn và không chứa nội dung clipboard hay payload hook.",

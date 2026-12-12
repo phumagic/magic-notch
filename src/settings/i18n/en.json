@@ -19,6 +19,7 @@
   "perm.Calendar": "Calendar", "perm.Automation": "Automation", "perm.Accessibility": "Accessibility", "perm.Network": "Network",
   "shortcuts.toggle": "Toggle island", "shortcuts.record": "Press a key combination…", "shortcuts.change": "Change", "shortcuts.hint": "Needs at least one modifier (⌘ ⌥ ⌃ ⇧).",
   "about.version": "Version", "about.macos": "macOS", "about.update": "Check for updates", "about.uptodate": "You are on the latest version", "about.updating": "Update available",
+  "about.downloading": "Downloading update…",
   "about.install": "Install & restart",
   "about.report": "Report a bug", "about.logs": "Open log folder", "about.licenses": "Third-party licenses",
   "about.privacy": "No data collection, no telemetry. Logs stay on your machine and never contain clipboard content or hook payloads.",
