@@ -15,6 +15,8 @@ pub struct ScreenGeo {
     pub has_notch: bool,
     pub notch_width: f64,
     pub notch_height: f64,
+    /// Menu bar hidden (fullscreen app / auto-hide menu bar).
+    pub menu_bar_hidden: bool,
 }
 
 /// Must run on the main thread.
@@ -39,6 +41,8 @@ pub fn all_screens(mtm: MainThreadMarker) -> Vec<ScreenGeo> {
                 let bar = (f.origin.y + f.size.height) - (vf.origin.y + vf.size.height);
                 (185.0, bar.max(24.0))
             };
+            let vf_top = s.visibleFrame().origin.y + s.visibleFrame().size.height;
+            let menu_bar_hidden = (f.origin.y + f.size.height) - vf_top < 1.0;
             ScreenGeo {
                 index,
                 x: f.origin.x,
@@ -48,6 +52,7 @@ pub fn all_screens(mtm: MainThreadMarker) -> Vec<ScreenGeo> {
                 has_notch,
                 notch_width,
                 notch_height,
+                menu_bar_hidden,
             }
         })
         .collect()
@@ -73,7 +78,7 @@ mod tests {
     use super::*;
 
     fn s(i: usize, x: f64, notch: bool) -> ScreenGeo {
-        ScreenGeo { index: i, x, y: 0.0, width: 1000.0, height: 800.0, has_notch: notch, notch_width: 200.0, notch_height: 32.0 }
+        ScreenGeo { index: i, x, y: 0.0, width: 1000.0, height: 800.0, has_notch: notch, notch_width: 200.0, notch_height: 32.0, menu_bar_hidden: false }
     }
 
     #[test]

@@ -18,6 +18,7 @@ pub struct ModuleConfig {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default)]
 pub struct IslandConfig {
     /// "main" | "notch" | "follow"
     pub screen: String,
@@ -25,6 +26,33 @@ pub struct IslandConfig {
     pub shortcut: String,
     pub hide_in_fullscreen: bool,
     pub launch_at_login: bool,
+    /// Manual Do Not Disturb (only critical activities show).
+    pub dnd: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AppearanceConfig {
+    /// "dark" | "light" | "auto"
+    pub theme: String,
+    pub accent: String,
+    /// "s" | "m" | "l"
+    pub size: String,
+    pub reduced_motion: bool,
+    /// "vi" | "en"
+    pub language: String,
+}
+
+impl Default for AppearanceConfig {
+    fn default() -> Self {
+        Self {
+            theme: "dark".into(),
+            accent: "#3b82f6".into(),
+            size: "m".into(),
+            reduced_motion: false,
+            language: "vi".into(),
+        }
+    }
 }
 
 impl Default for IslandConfig {
@@ -35,6 +63,7 @@ impl Default for IslandConfig {
             shortcut: "Alt+Space".into(),
             hide_in_fullscreen: false,
             launch_at_login: false,
+            dnd: false,
         }
     }
 }
@@ -42,15 +71,26 @@ impl Default for IslandConfig {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Config {
     pub version: u32,
+    /// First-run onboarding finished.
+    #[serde(default)]
+    pub onboarded: bool,
     #[serde(default)]
     pub island: IslandConfig,
+    #[serde(default)]
+    pub appearance: AppearanceConfig,
     #[serde(default)]
     pub modules: BTreeMap<String, ModuleConfig>,
 }
 
 impl Default for Config {
     fn default() -> Self {
-        Self { version: CONFIG_VERSION, island: IslandConfig::default(), modules: BTreeMap::new() }
+        Self {
+            version: CONFIG_VERSION,
+            onboarded: false,
+            island: IslandConfig::default(),
+            appearance: AppearanceConfig::default(),
+            modules: BTreeMap::new(),
+        }
     }
 }
 
@@ -84,5 +124,60 @@ impl Config {
             order: next,
             settings: Value::Null,
         })
+    }
+}
+
+impl Config {
+    /// Parse + sanitize an imported config: unknown fields are dropped by serde, newer schema
+    /// versions are refused, and secrets (`token` keys) are removed from module settings.
+    pub fn from_import(json: &str) -> Result<Config, String> {
+        let mut cfg: Config = serde_json::from_str(json).map_err(|e| format!("File cấu hình không hợp lệ: {e}"))?;
+        if cfg.version > CONFIG_VERSION {
+            return Err(format!("Phiên bản cấu hình {} mới hơn bản app hỗ trợ ({CONFIG_VERSION})", cfg.version));
+        }
+        for m in cfg.modules.values_mut() {
+            strip_secrets(&mut m.settings);
+        }
+        Ok(cfg)
+    }
+
+    /// Export copy without secrets.
+    pub fn exportable(&self) -> Config {
+        let mut c = self.clone();
+        for m in c.modules.values_mut() {
+            strip_secrets(&mut m.settings);
+        }
+        c
+    }
+}
+
+pub fn strip_secrets(v: &mut Value) {
+    if let Value::Object(map) = v {
+        map.remove("token");
+        for x in map.values_mut() {
+            strip_secrets(x);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn import_drops_tokens_and_rejects_newer_versions() {
+        let j = r#"{"version":1,"modules":{"dev":{"enabled":true,"order":0,"settings":{"port":1,"token":"s3cret"}}},"junk":1}"#;
+        let c = Config::from_import(j).unwrap();
+        assert!(c.modules["dev"].settings.get("token").is_none());
+        assert_eq!(c.modules["dev"].settings["port"], 1);
+        assert!(Config::from_import(r#"{"version":99}"#).is_err());
+        assert!(Config::from_import("not json").is_err());
+    }
+
+    #[test]
+    fn old_config_without_new_fields_loads() {
+        let c: Config = serde_json::from_str(r#"{"version":1,"island":{"screen":"main"}}"#).unwrap();
+        assert_eq!(c.island.screen, "main");
+        assert_eq!(c.appearance.language, "vi");
     }
 }

@@ -28,3 +28,18 @@ html, body {
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 .card { background: var(--card); border-radius: var(--radius-card); }
 .dim { color: var(--text-dim); }
+
+/* ---- themes -------------------------------------------------------------------------------
+   The island pill stays black in every theme (it must blend with the hardware notch).
+   Theme only changes cards inside the expanded island and the Settings window. */
+:root[data-theme="light"] {
+  --card: #2b2b36;
+  --card-hover: #34343f;
+  --s-bg: #f5f5f7; --s-side: #e9e9ee; --s-card: #fff; --s-text: #1d1d1f; --s-dim: #6e6e78; --s-line: #d8d8de;
+}
+:root, :root[data-theme="dark"] {
+  --s-bg: #14141b; --s-side: #0e0e14; --s-card: #1c1c26; --s-text: #f5f5f7; --s-dim: #9a9aa8; --s-line: #2a2a36;
+}
+:root[data-size="s"] { --exp-w: 480px; --exp-h: 200px; }
+:root[data-size="m"], :root { --exp-w: 560px; --exp-h: 230px; }
+:root[data-size="l"] { --exp-w: 640px; --exp-h: 270px; }

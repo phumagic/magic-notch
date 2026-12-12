@@ -11,11 +11,12 @@ use tokio::sync::Mutex;
 /// One line per module. Order here = default tab order.
 pub fn all_modules() -> Vec<Arc<dyn Module>> {
     vec![
-        Arc::new(media::Stub),
-        Arc::new(system::Stub),
-        Arc::new(clipboard::Stub),
-        Arc::new(productivity::Stub),
-        Arc::new(dev::Stub),
+        Arc::new(media::Media::new()),
+        Arc::new(system::System),
+        Arc::new(clipboard::Clipboard::default()),
+        Arc::new(productivity::Timer::default()),
+        Arc::new(productivity::Calendar::default()),
+        Arc::new(dev::Dev::default()),
         Arc::new(clock::Clock),
     ]
 }
@@ -56,6 +57,41 @@ impl Registry {
         self.config.lock().await.clone()
     }
 
+    pub async fn set_onboarded(&self) {
+        let mut cfg = self.config.lock().await;
+        cfg.onboarded = true;
+        cfg.save(&self.app);
+    }
+
+    pub async fn update_appearance(&self, a: super::config::AppearanceConfig) {
+        let mut cfg = self.config.lock().await;
+        cfg.appearance = a;
+        cfg.save(&self.app);
+    }
+
+    /// Replace the whole config (import/reset). Keeps secrets the incoming config does not carry.
+    pub async fn replace_config(&self, mut new: Config) {
+        let old = self.config.lock().await.clone();
+        for m in &self.modules {
+            let id = m.id();
+            let token = old.modules.get(id).and_then(|o| o.settings.get("token").cloned());
+            let entry = new.module(id, m.default_enabled());
+            if let Some(tok) = token {
+                if !entry.settings.is_object() {
+                    entry.settings = serde_json::json!({});
+                }
+                entry.settings["token"] = tok;
+            }
+        }
+        let ids: Vec<&'static str> = self.running.lock().await.keys().copied().collect();
+        for id in ids {
+            let _ = self.stop(id).await;
+        }
+        new.save(&self.app);
+        *self.config.lock().await = new;
+        self.start_enabled().await;
+    }
+
     pub async fn update_island_config(&self, f: impl FnOnce(&mut super::config::IslandConfig)) {
         let mut cfg = self.config.lock().await;
         f(&mut cfg.island);
@@ -77,14 +113,20 @@ impl Registry {
 
     async fn start(&self, id: &str) -> anyhow::Result<()> {
         let m = self.find(id)?.clone();
-        let mut running = self.running.lock().await;
-        if running.contains_key(m.id()) {
+        if self.running.lock().await.contains_key(m.id()) {
             return Ok(());
         }
-        let settings = self.config.lock().await.modules[m.id()].settings.clone();
+        let (enabled, settings) = {
+            let cfg = self.config.lock().await;
+            let c = &cfg.modules[m.id()];
+            (c.enabled, c.settings.clone())
+        };
+        if !enabled {
+            return Ok(());
+        }
         let ctx = ModuleCtx::new(self.app.clone(), self.hub.clone(), m.id(), settings);
         m.start(ctx.clone()).await?;
-        running.insert(m.id(), ctx);
+        self.running.lock().await.insert(m.id(), ctx);
         Ok(())
     }
 
@@ -112,7 +154,14 @@ impl Registry {
         let m = self.find(id)?.clone();
         {
             let mut cfg = self.config.lock().await;
-            cfg.module(m.id(), m.default_enabled()).settings = settings;
+            let entry = cfg.module(m.id(), m.default_enabled());
+            // The webview never sees secrets, so keep the stored token across settings saves.
+            let token = entry.settings.get("token").cloned();
+            let mut settings = settings;
+            if let (Some(tok), Value::Object(map)) = (token, &mut settings) {
+                map.entry("token").or_insert(tok);
+            }
+            entry.settings = settings;
             cfg.save(&self.app);
         }
         // Restart so the module re-reads its settings.
@@ -146,7 +195,11 @@ impl Registry {
                     enabled: c.enabled,
                     order: c.order,
                     permissions: m.permissions(),
-                    settings: c.settings.clone(),
+                    settings: {
+                        let mut s = c.settings.clone();
+                        super::config::strip_secrets(&mut s);
+                        s
+                    },
                 }
             })
             .collect();

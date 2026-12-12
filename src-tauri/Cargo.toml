@@ -21,7 +21,7 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = ["macos-private-api", "tray-icon"] }
 tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
 tauri-nspanel = "2.1.1"
 tauri-plugin-global-shortcut = "2.4.1"
 tauri-plugin-store = "2.5.1"
@@ -32,6 +32,22 @@ objc2-foundation = "0.3.2"
 async-trait = "0.1.92"
 anyhow = "1.0.105"
 chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
+sysinfo = "0.40.5"
+starship-battery = "0.12.0"
+sha2 = "0.11.3"
+base64 = "0.23.1"
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+tauri-plugin-notification = "2.8.1"
+block2 = "0.6.2"
+objc2-event-kit = { version = "0.3.2", features = ["EKEventStore", "EKEvent", "EKCalendarItem", "EKCalendar", "EKObject", "EKTypes", "EKStructuredLocation", "block2"] }
+axum = "0.8.9"
+rand = "0.10.5"
+tauri-plugin-autostart = "2.7.0"
+tauri-plugin-log = "2.10.2"
+log = "0.4.35"
+regex = "1.13.2"
+image = { version = "0.25.10", default-features = false, features = ["png", "tiff"] }
+tauri-plugin-updater = "2.14.1"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
@@ -41,3 +57,6 @@ lto = true
 opt-level = 3
 panic = "abort"
 strip = true
+
+[dev-dependencies]
+tempfile = "3.27.0"

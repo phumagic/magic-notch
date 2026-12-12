@@ -31,6 +31,8 @@ export const island = $state({
   winW: 720,
   winH: 380,
   modules: [] as ModuleInfo[],
+  size: "m" as "s" | "m" | "l",
+  reduced: false,
 });
 
 export async function refreshModules() {

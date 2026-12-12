@@ -5,13 +5,17 @@
   import { island, initIslandState } from "./state.svelte";
   import { views, viewById } from "../../modules";
   import TabBar from "./TabBar.svelte";
+  import { initAppearance } from "../theme/appearance";
 
-  const EXPANDED_W = 560;
-  const EXPANDED_H = 230;
+  const SIZES = { s: [480, 200], m: [560, 230], l: [640, 270] } as const;
+  const expanded = $derived(SIZES[island.size] ?? SIZES.m);
 
   let activeTab = $state("");
 
-  onMount(() => { initIslandState(); });
+  onMount(() => {
+    initIslandState();
+    initAppearance((a) => { island.size = a.size; island.reduced = a.reduced_motion || matchMedia("(prefers-reduced-motion: reduce)").matches; });
+  });
 
   const geo = $derived(island.geo);
   const notchW = $derived(geo?.notch_width ?? 185);
@@ -31,7 +35,7 @@
   // Target size per mode. Idle on a non-notch screen is invisible.
   const target = $derived.by(() => {
     switch (island.mode) {
-      case "expanded": return { w: EXPANDED_W, h: EXPANDED_H, r: 28, visible: true };
+      case "expanded": return { w: expanded[0], h: expanded[1], r: 28, visible: true };
       case "peek": return { w: notchW + 220, h: notchH + 34, r: 22, visible: true };
       case "compact": return { w: notchW + 150, h: notchH, r: notchH / 2, visible: true };
       default: return { w: notchW, h: notchH, r: notchH / 2, visible: hasNotch };
@@ -39,6 +43,7 @@
   });
 
   const size = new Spring({ w: 185, h: 32, r: 16 }, { stiffness: 0.14, damping: 0.78 });
+  $effect(() => { size.stiffness = island.reduced ? 1 : 0.14; size.damping = island.reduced ? 1 : 0.78; });
   $effect(() => { size.target = { w: target.w, h: target.h, r: target.r }; });
 
   // Report target rect (centered horizontally) so Rust can hit-test the pointer.

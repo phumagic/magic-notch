@@ -4,13 +4,18 @@
   "description": "Capability for island + settings windows",
   "windows": [
     "main",
-    "settings"
+    "settings",
+    "onboarding"
   ],
   "permissions": [
     "core:default",
     "opener:default",
+    "notification:default",
     "store:default",
     "global-shortcut:default",
-    "core:window:allow-start-dragging"
+    "core:window:allow-start-dragging",
+    "autostart:default",
+    "log:default",
+    "updater:default"
   ]
 }

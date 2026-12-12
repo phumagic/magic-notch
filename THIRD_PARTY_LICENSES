@@ -1,0 +1,12 @@
+Third-party software used by Dynamic Island
+===========================================
+
+mediaremote-adapter — BSD-3-Clause
+  https://github.com/ungive/mediaremote-adapter
+  Bundled as MediaRemoteAdapter.framework + perl script (see src-tauri/resources/mediaremote/LICENSE).
+
+Rust crates and npm packages are MIT and/or Apache-2.0 licensed; the full list with licenses can be
+generated with `cargo about` / `cargo license` and `pnpm licenses list`.
+Key dependencies: Tauri, tauri-nspanel, tokio, axum, rusqlite, sysinfo, starship-battery, Svelte, SvelteKit.
+
+Design note: no code from Boring Notch (GPL-3.0) is used; this project is MIT.

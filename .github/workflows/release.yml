@@ -1,0 +1,49 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: pnpm }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: "aarch64-apple-darwin,x86_64-apple-darwin" }
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - run: pnpm install --frozen-lockfile
+      - name: Build MediaRemote adapter framework
+        run: ./scripts/build-mediaremote.sh
+      - name: Build, sign (self-signed) and bundle
+        env:
+          # Self-signed code-signing cert (see scripts/make-selfsigned-cert.sh). Stable cert => TCC permissions survive updates.
+          APPLE_CERTIFICATE: ${{ secrets.SELF_SIGN_CERT_P12 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.SELF_SIGN_CERT_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: "Dynamic Island Self-Signed"
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: pnpm tauri build --target universal-apple-darwin --bundles app
+      - name: Collect release assets
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          B=src-tauri/target/universal-apple-darwin/release/bundle/macos
+          mkdir -p out
+          cp "$B/Dynamic Island.app.tar.gz" out/dynamic-island_universal.app.tar.gz
+          cp "$B/Dynamic Island.app.tar.gz.sig" out/dynamic-island_universal.app.tar.gz.sig
+          (cd out && shasum -a 256 dynamic-island_universal.app.tar.gz > SHA256SUMS)
+          SIG="$(cat out/dynamic-island_universal.app.tar.gz.sig)"
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/dynamic-island_universal.app.tar.gz"
+          jq -n --arg v "$VERSION" --arg s "$SIG" --arg u "$URL" --arg d "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{version:$v, notes:"", pub_date:$d, platforms:{"darwin-aarch64":{signature:$s,url:$u},"darwin-x86_64":{signature:$s,url:$u}}}' > out/latest.json
+      - name: Publish release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "$GITHUB_REF_NAME" out/* --generate-notes --title "$GITHUB_REF_NAME"

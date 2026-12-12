@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Filled in by Phase 8.
+  import SettingsApp from "../../settings/SettingsApp.svelte";
 </script>
 
-<main><h1>Cài đặt</h1></main>
+<SettingsApp />

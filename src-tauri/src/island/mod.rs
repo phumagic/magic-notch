@@ -37,6 +37,7 @@ pub struct Island {
     /// "main" | "notch" | "follow" (kept in sync from config)
     pub screen_mode: Mutex<String>,
     pub hover_open: Mutex<bool>,
+    pub hide_in_fullscreen: Mutex<bool>,
 }
 
 pub type IslandHandle = Arc<Island>;
@@ -74,6 +75,8 @@ fn reposition(app: &AppHandle, island: &Island, mtm: MainThreadMarker) {
     *island.primary_h.lock().unwrap() = primary_h;
     let mode = island.screen_mode.lock().unwrap().clone();
     let Some(target) = geometry::pick(&screens, &mode, mouse_top_left(primary_h)) else { return };
+    let hide = *island.hide_in_fullscreen.lock().unwrap() && target.menu_bar_hidden;
+    panel::show(app, !hide);
     if island.geo.lock().unwrap().as_ref() == Some(&target) {
         return;
     }
